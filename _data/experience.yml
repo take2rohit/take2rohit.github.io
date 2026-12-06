@@ -11,7 +11,7 @@
       fine-tuning for autoregressive rollout forecasting, downscaling, and gravity-wave
       flux parameterization. [[NASA report]](https://science.nasa.gov/open-science/ai-model-weather-climate/)"
     - "**Helio Foundation Model:** Built [Surya](https://arxiv.org/abs/2508.14112), the
-      first heliospheric foundation model on 300TB of Solar Dynamics Observatory data —
+      first heliospheric foundation model on 300TB of Solar Dynamics Observatory data  - 
       explored Swin, Hiera, MaxViT, and multi-modal architectures. Close collaboration
       with IBM, Microsoft, and NVIDIA."
     - "**Scaling:** Trained these foundation models across 200+ A100 GPU clusters (Jülich
@@ -31,7 +31,7 @@
       downstream motion correction, prediction, and infilling."
     - "**Biometric Recognition:** Built unsupervised pipelines for 3D/2D human pose,
       body-part segmentation, and silhouette extraction under occlusion for the
-      [IARPA BRIAR](https://www.iarpa.gov/research-programs/briar) program — joint work
+      [IARPA BRIAR](https://www.iarpa.gov/research-programs/briar) program - joint work
       with USC, Northwestern, and EPFL."
     - "**Trustworthy AI:** TA for EE260B covering reinforcement learning,
       out-of-distribution generalization, explainability, uncertainty estimation, safety,

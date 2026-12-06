@@ -1,6 +1,5 @@
 categories:
   - title: ML & AI Frameworks
-    color: '#0d9488'
     skills:
       - Python
       - PyTorch
@@ -11,7 +10,6 @@ categories:
       - Pandas
 
   - title: Distributed Training
-    color: '#8b5cf6'
     skills:
       - FSDP
       - DDP
@@ -23,7 +21,6 @@ categories:
       - Megatron-LM
 
   - title: HPC & Infrastructure
-    color: '#f59e0b'
     skills:
       - SLURM
       - PBS
@@ -34,7 +31,6 @@ categories:
       - Docker
 
   - title: Development Tools
-    color: '#3b82f6'
     skills:
       - Git
       - Wandb

@@ -74,7 +74,6 @@
             const navInnerRef = useRef(null);
             const linksMeasureRef = useRef(null);
             const [scrolled, setScrolled] = useState(false);
-            const [shutter, setShutter] = useState(false);
             const [menuOpen, setMenuOpen] = useState(false);
             const [useHamburger, setUseHamburger] = useState(false);
 
@@ -132,19 +131,10 @@
                 };
             }, [menuOpen, useHamburger]);
 
-            // Jump to the top instantly, then play the iris animation over
-            // the now-scrolled page so the shutter opens onto the hero.
-            // Setting scrollTop directly bypasses the global
-            // `html { scroll-behavior: smooth }` rule that would otherwise
-            // animate the jump.
             const handleLogoClick = (e) => {
                 e.preventDefault();
                 setMenuOpen(false);
-                if (shutter) return;
-                document.documentElement.scrollTop = 0;
-                document.body.scrollTop = 0;
-                setShutter(true);
-                window.setTimeout(() => setShutter(false), 1850);
+                window.scrollTo({ top: 0 });
             };
 
             const handleNavClick = (e, id) => {
@@ -158,17 +148,6 @@
                     <nav className={`nav ${menuOpen ? 'menu-open' : ''} ${useHamburger ? 'has-hamburger' : ''}`} style={{ boxShadow: scrolled ? '0 2px 8px var(--shadow)' : 'none' }}>
                         <div className="nav-inner" ref={navInnerRef}>
                             <a href="#" className="nav-logo" ref={logoRef} onClick={handleLogoClick}>
-                                <svg className="nav-logo-iris" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" strokeWidth="2"
-                                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <path d="M14.31 8 L20.05 17.94" />
-                                    <path d="M9.69 8 H21.17" />
-                                    <path d="M7.38 12 L13.12 2.06" />
-                                    <path d="M9.69 16 L3.95 6.06" />
-                                    <path d="M14.31 16 H2.83" />
-                                    <path d="M16.62 12 L10.88 21.94" />
-                                </svg>
                                 <span>{aboutme.Name || 'Rohit Lal'}</span>
                             </a>
                             
@@ -225,25 +204,6 @@
                             </ul>
                         </div>
                     </nav>
-                    {shutter && (
-                        <div className="shutter-overlay" aria-hidden="true">
-                            <svg className="iris-svg" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice">
-                                <defs>
-                                    <mask id="iris-mask">
-                                        {/* White = rect stays opaque (solid black on screen).
-                                            The octagonal hole = transparent, so the page shows through it. */}
-                                        <rect x="-100" y="-100" width="200" height="200" fill="white" />
-                                        <polygon
-                                            className="iris-hole"
-                                            points="0,-100 70.71,-70.71 100,0 70.71,70.71 0,100 -70.71,70.71 -100,0 -70.71,-70.71"
-                                            fill="black"
-                                        />
-                                    </mask>
-                                </defs>
-                                <rect x="-100" y="-100" width="200" height="200" fill="#0a0a0a" mask="url(#iris-mask)" />
-                            </svg>
-                        </div>
-                    )}
                 </React.Fragment>
             );
         };
@@ -296,7 +256,7 @@
             // Separate observer on the news-list itself. Drift is only allowed
             // while the list is almost entirely in the viewport; ratio >= 0.85
             // means the reader is genuinely parked at News.
-            const START_DELAY_MS = 100;
+            const START_DELAY_MS = 3000;
             useEffect(() => {
                 const node = listRef.current;
                 if (!node) return;
@@ -458,134 +418,6 @@
                 </section>
             );
         };
-
-        // Types "<Name>", then performs a Word-style gesture: caret nudges
-        // left, drag-selects the full name back to the start, applies an
-        // underline to the selected range, deselects, parks caret at the end.
-        const TypedName = ({ name }) => {
-            const [text, setText] = useState('');
-            const [caret, setCaret] = useState(0);
-            const [selRange, setSelRange] = useState(null);
-            const [ulRange, setUlRange] = useState(null);
-            const subject = name || 'Rohit Lal';
-
-            useEffect(() => {
-                let cancelled = false;
-                let buffer = '';
-                let pos = 0;
-                const sync = () => { setText(buffer); setCaret(pos); };
-                const wait = (ms) => new Promise(res => window.setTimeout(res, ms));
-                const rand = (lo, hi) => lo + Math.random() * (hi - lo);
-                const delayFor = (ch) => {
-                    if (ch === ',' || ch === '!') return rand(420, 620);
-                    if (ch === ' ')               return rand(90, 180);
-                    if (ch === "'" || ch === '"') return rand(140, 240);
-                    return rand(110, 230);
-                };
-                const typeStr = async (str, fixedSpeed) => {
-                    for (const ch of str) {
-                        if (cancelled) return;
-                        buffer = buffer.slice(0, pos) + ch + buffer.slice(pos);
-                        pos += 1;
-                        sync();
-                        await wait(fixedSpeed != null ? fixedSpeed : delayFor(ch));
-                    }
-                };
-                const backspace = async (n) => {
-                    for (let i = 0; i < n; i++) {
-                        if (cancelled || pos === 0) return;
-                        buffer = buffer.slice(0, pos - 1) + buffer.slice(pos);
-                        pos -= 1;
-                        sync();
-                        await wait(rand(60, 110));
-                    }
-                };
-                const moveLeft = async (n) => {
-                    for (let i = 0; i < n; i++) {
-                        if (cancelled || pos === 0) return;
-                        pos -= 1;
-                        sync();
-                        await wait(rand(100, 160));
-                    }
-                };
-                const moveRight = async (n) => {
-                    for (let i = 0; i < n; i++) {
-                        if (cancelled || pos >= buffer.length) return;
-                        pos += 1;
-                        sync();
-                        await wait(rand(100, 160));
-                    }
-                };
-                // Word-style drag-select: anchor at the current caret, head
-                // sweeps left one character at a time leaving a highlight.
-                const dragSelectLeft = async (n) => {
-                    const anchor = pos;
-                    for (let i = 0; i < n; i++) {
-                        if (cancelled || pos === 0) return;
-                        pos -= 1;
-                        setSelRange([pos, anchor]);
-                        sync();
-                        await wait(rand(38, 65));
-                    }
-                };
-                const applyUnderlineToSelection = (range) => { setUlRange(range); };
-                const clearSelection = () => { setSelRange(null); };
-
-                (async () => {
-                    await wait(600);              // brief beat before typing starts
-                    await typeStr(`${subject}. `);   // "Rohit Lal. " - name, period, trailing space
-
-                    if (cancelled) return;
-                    // Underline range covers just "Rohit Lal" inside the
-                    // longer buffer "Rohit Lal. ".
-                    const nameStart = 0;
-                    const nameEnd = subject.length;
-
-                    await wait(650);              // admire the line for a beat
-                    await moveLeft(2);            // step back over the trailing space, then the period
-                    await wait(380);
-                    await dragSelectLeft(subject.length);  // drag-select "Rohit Lal" right-to-left
-                    await wait(550);              // selection sits visible
-                    applyUnderlineToSelection([nameStart, nameEnd]);  // Cmd+U lands
-                    await wait(900);              // admire the underlined name
-                    clearSelection();             // click-away, deselect
-                    await wait(220);
-                    await moveRight(buffer.length);  // walk caret char-by-char all the way back to the end, past the period and trailing space
-                })();
-
-                return () => { cancelled = true; };
-            }, [subject]);
-
-            // Render the text as 1-3 segments based on the active selection
-            // and underline ranges, with the caret slotted in at its position.
-            const splitPoints = (() => {
-                const set = new Set([0, text.length, caret]);
-                if (selRange) { set.add(selRange[0]); set.add(selRange[1]); }
-                if (ulRange)  { set.add(ulRange[0]);  set.add(ulRange[1]); }
-                return [...set].filter(p => p >= 0 && p <= text.length).sort((a, b) => a - b);
-            })();
-            const nodes = [];
-            for (let s = 0; s < splitPoints.length; s++) {
-                const start = splitPoints[s];
-                if (start === caret) {
-                    nodes.push(<span key={`c${s}`} className="hero-cursor" aria-hidden="true" />);
-                }
-                if (s === splitPoints.length - 1) break;
-                const end = splitPoints[s + 1];
-                if (start === end) continue;
-                const inSel = selRange && start >= selRange[0] && end <= selRange[1];
-                const inUL  = ulRange  && start >= ulRange[0]  && end <= ulRange[1];
-                const cls = [
-                    inSel ? 'hero-name-sel' : '',
-                    inUL  ? 'hero-name-ul'  : '',
-                ].filter(Boolean).join(' ');
-                nodes.push(
-                    <span key={`s${start}`} className={cls}>{text.slice(start, end)}</span>
-                );
-            }
-            return <React.Fragment>{nodes}</React.Fragment>;
-        };
-
         // ---- Hero ----
         const Hero = () => {
             const dp = aboutme.DP_Link || 'img/rohit.png';
@@ -598,66 +430,16 @@
                 .filter(Boolean);
             const emailHref = aboutme.Email || 'mailto:take2rohit@gmail.com';
 
-            // Corner decoration: scripted sequence of squares. Each "square event"
-            // is 4 line segments (top, right, bottom, left) sharing one animation
-            // delay so all four sides draw together, hold, and wipe together -
-            // guaranteed to outline a real square instead of stray lines.
-            const gridLines = React.useMemo(() => {
-                const CYCLE = 16;        // master loop in seconds
-                const squares = [
-                    { x: 55,  y: 30,  side: 75, t: 0  },
-                    { x: 170, y: 80,  side: 55, t: 4  },
-                    { x: 45,  y: 155, side: 70, t: 8  },
-                    { x: 160, y: 190, side: 50, t: 12 },
-                ];
-                const out = [];
-                squares.forEach((sq, idx) => {
-                    const { x, y, side, t } = sq;
-                    // ordered so the draw flows around the perimeter: top L->R,
-                    // right T->B, bottom R->L, left B->T
-                    const sides = [
-                        { x1: x,        y1: y,        x2: x + side, y2: y        },
-                        { x1: x + side, y1: y,        x2: x + side, y2: y + side },
-                        { x1: x + side, y1: y + side, x2: x,        y2: y + side },
-                        { x1: x,        y1: y + side, x2: x,        y2: y        },
-                    ];
-                    sides.forEach((s, j) => {
-                        // Small per-side stagger so the square draws around itself
-                        const delay = t + j * 0.25;
-                        out.push(
-                            <line
-                                key={`${idx}-${j}`}
-                                className="hero-grid-line"
-                                pathLength="100"
-                                x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2}
-                                style={{
-                                    animationDelay: `${delay}s`,
-                                    animationDuration: `${CYCLE}s`,
-                                }}
-                            />
-                        );
-                    });
-                });
-                return out;
-            }, []);
 
             return (
                 <section id="hero" className="hero section visible">
-                    <svg
-                        className="hero-grid"
-                        viewBox="0 0 260 260"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                    >
-                        {gridLines}
-                    </svg>
                     <div className="container">
                         <div className="hero-wrapper">
                             <div className="hero-image-wrapper">
                                 <img src={dp} alt={aboutme.Name || 'Profile'} className="hero-image" />
                             </div>
                             <div className="hero-content">
-                                <h1 className="hero-name"><TypedName name={aboutme.Name} /></h1>
+                                <h1 className="hero-name">{aboutme.Name || 'Rohit Lal'}</h1>
                                 <p className="hero-expertise">
                                     {expertiseParts.map((p, i) => (
                                         <React.Fragment key={i}>
@@ -702,7 +484,7 @@
         };
 
         // ---- Stats ----
-        const STAT_COUNT_DURATION = 9000; // ms — shared so all counters finish together
+        const STAT_COUNT_DURATION = 9000; // ms - shared so all counters finish together
 
         const StatCounter = ({ target, suffix, label, animate }) => {
             const [value, setValue] = useState(0);
@@ -734,12 +516,11 @@
 
         const StatMarquee = ({ text, label }) => {
             const items = String(text).split(',').map(s => s.trim()).filter(Boolean);
-            const doubled = [...items, ...items];
             return (
                 <div className="stat-card stat-card--marquee">
                     <div className="stat-marquee">
                         <div className="stat-marquee-track">
-                            {doubled.map((v, i) => (
+                            {items.map((v, i) => (
                                 <span key={i} className="stat-marquee-item">{v}</span>
                             ))}
                         </div>
@@ -1142,27 +923,20 @@
                     <div className="container">
                         <h2 className="section-title">Technical Skills</h2>
                         <p className="projects-caption">
-                            Used them enough to know where each one tends to break!
+                            Used them enough to know where each one tends to break
                         </p>
                         <div className="skills-categories">
                             {cats.map((cat, i) => {
-                                const color = cat.color || 'var(--accent)';
                                 return (
                                     <div
                                         key={i}
                                         className="skill-category"
                                         style={{ animationDelay: `${i * 0.1}s` }}
                                     >
-                                        <h3 className="skill-category-title" style={{ borderLeft: `4px solid ${color}`, paddingLeft: '0.6rem' }}>{cat.title}</h3>
+                                        <h3 className="skill-category-title">{cat.title}</h3>
                                         <div className="skill-pills">
                                             {(cat.skills || []).map((skill, j) => (
-                                                <span
-                                                    key={j}
-                                                    className="skill-pill"
-                                                    style={{ borderColor: color }}
-                                                    onMouseEnter={(e) => { e.currentTarget.style.background = color; e.currentTarget.style.color = 'white'; }}
-                                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-                                                >{skill}</span>
+                                                <span key={j} className="skill-pill">{skill}</span>
                                             ))}
                                         </div>
                                     </div>
@@ -1713,7 +1487,7 @@
                     <div className="container">
                         <h2 className="section-title">Travel Chronicles</h2>
                         <p className="projects-caption">
-                            <em>Off the clock.</em> I love exploring new cities, hanging out with friends, getting lost in nature, and meeting new people along the way - the map below traces where those adventures have landed.{' '} .<br />
+                            <em>Off the clock.</em> I love exploring new cities, hanging out with friends, getting lost in nature, and meeting new people along the way - the map below traces where those adventures have landed.<br />
                             <strong style={{ color: 'var(--accent)' }}>Hover/Click/Touch</strong> for snapshots,{' '}
                             <strong style={{ color: 'var(--accent)' }}>scroll or pinch</strong> to zoom,{' '}
                             <strong style={{ color: 'var(--accent)' }}>drag</strong> to pan. Double-click to reset.
@@ -1804,7 +1578,6 @@
                                         return (
                                             <g key={i} className="travel-marker" data-idx={i} style={{ cursor: 'pointer' }}>
                                                 <circle cx={x} cy={y} r="16" fill={markerColor} opacity="0.08" />
-                                                {c.home && <circle className="home-pulse" cx={x} cy={y} r="5" />}
                                                 <g transform={`translate(${x}, ${y})`}>
                                                     <circle r="10" fill="none" stroke={markerColor} strokeWidth="1.5" opacity="0.3" />
                                                     <circle r="7" fill="none" stroke={markerColor} strokeWidth="2" opacity="0.6" />
@@ -1834,8 +1607,8 @@
                                             strokeWidth="1"
                                             opacity="0.92"
                                         />
-                                        <text x="12" y="20" fontSize="11" fontWeight="700" letterSpacing="1.2" fill="var(--text-secondary)">
-                                            LEGEND
+                                        <text x="12" y="20" fontSize="12" fontWeight="500" fill="var(--text-secondary)">
+                                            Legend
                                         </text>
 
                                         {/* City marker */}
@@ -1951,7 +1724,7 @@
                         <footer className="footer">
                             <div className="container">
                                 <p>
-                                    © {new Date().getFullYear()} {aboutme.Name || 'Rohit Lal'}. All rights reserved.
+                                    © {new Date().getFullYear()} {aboutme.Name || 'Rohit Lal'}
                                     {aboutme.Github   && <> · <a href={aboutme.Github} target="_blank" rel="noopener noreferrer">GitHub</a></>}
                                     {aboutme.LinkedIn && <> · <a href={aboutme.LinkedIn} target="_blank" rel="noopener noreferrer">LinkedIn</a></>}
                                     {aboutme.Scholar  && <> · <a href={aboutme.Scholar} target="_blank" rel="noopener noreferrer">Scholar</a></>}

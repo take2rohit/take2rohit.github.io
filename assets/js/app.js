@@ -97,7 +97,6 @@ const Navigation = ({
   const navInnerRef = useRef(null);
   const linksMeasureRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
-  const [shutter, setShutter] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [useHamburger, setUseHamburger] = useState(false);
   useEffect(() => {
@@ -152,20 +151,12 @@ const Navigation = ({
       document.removeEventListener('keydown', onKey);
     };
   }, [menuOpen, useHamburger]);
-
-  // Jump to the top instantly, then play the iris animation over
-  // the now-scrolled page so the shutter opens onto the hero.
-  // Setting scrollTop directly bypasses the global
-  // `html { scroll-behavior: smooth }` rule that would otherwise
-  // animate the jump.
   const handleLogoClick = e => {
     e.preventDefault();
     setMenuOpen(false);
-    if (shutter) return;
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    setShutter(true);
-    window.setTimeout(() => setShutter(false), 1850);
+    window.scrollTo({
+      top: 0
+    });
   };
   const handleNavClick = (e, id) => {
     e.preventDefault();
@@ -185,32 +176,7 @@ const Navigation = ({
     className: "nav-logo",
     ref: logoRef,
     onClick: handleLogoClick
-  }, /*#__PURE__*/React.createElement("svg", {
-    className: "nav-logo-iris",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": "true"
-  }, /*#__PURE__*/React.createElement("circle", {
-    cx: "12",
-    cy: "12",
-    r: "10"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M14.31 8 L20.05 17.94"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M9.69 8 H21.17"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M7.38 12 L13.12 2.06"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M9.69 16 L3.95 6.06"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M14.31 16 H2.83"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M16.62 12 L10.88 21.94"
-  })), /*#__PURE__*/React.createElement("span", null, aboutme.Name || 'Rohit Lal')), /*#__PURE__*/React.createElement("ul", {
+  }, /*#__PURE__*/React.createElement("span", null, aboutme.Name || 'Rohit Lal')), /*#__PURE__*/React.createElement("ul", {
     className: "nav-links",
     ref: linksMeasureRef,
     style: {
@@ -252,33 +218,7 @@ const Navigation = ({
   }, /*#__PURE__*/React.createElement("span", null, s.label), /*#__PURE__*/React.createElement("span", {
     className: "nav-link-chevron",
     "aria-hidden": "true"
-  }, "\u203A"))))))), shutter && /*#__PURE__*/React.createElement("div", {
-    className: "shutter-overlay",
-    "aria-hidden": "true"
-  }, /*#__PURE__*/React.createElement("svg", {
-    className: "iris-svg",
-    viewBox: "-100 -100 200 200",
-    preserveAspectRatio: "xMidYMid slice"
-  }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("mask", {
-    id: "iris-mask"
-  }, /*#__PURE__*/React.createElement("rect", {
-    x: "-100",
-    y: "-100",
-    width: "200",
-    height: "200",
-    fill: "white"
-  }), /*#__PURE__*/React.createElement("polygon", {
-    className: "iris-hole",
-    points: "0,-100 70.71,-70.71 100,0 70.71,70.71 0,100 -70.71,70.71 -100,0 -70.71,-70.71",
-    fill: "black"
-  }))), /*#__PURE__*/React.createElement("rect", {
-    x: "-100",
-    y: "-100",
-    width: "200",
-    height: "200",
-    fill: "#0a0a0a",
-    mask: "url(#iris-mask)"
-  }))));
+  }, "\u203A"))))))));
 };
 
 // ---- Icons ----
@@ -353,7 +293,7 @@ const NewsSection = () => {
   // Separate observer on the news-list itself. Drift is only allowed
   // while the list is almost entirely in the viewport; ratio >= 0.85
   // means the reader is genuinely parked at News.
-  const START_DELAY_MS = 100;
+  const START_DELAY_MS = 3000;
   useEffect(() => {
     const node = listRef.current;
     if (!node) return;
@@ -532,149 +472,6 @@ const NewsSection = () => {
     }
   })))))));
 };
-
-// Types "<Name>", then performs a Word-style gesture: caret nudges
-// left, drag-selects the full name back to the start, applies an
-// underline to the selected range, deselects, parks caret at the end.
-const TypedName = ({
-  name
-}) => {
-  const [text, setText] = useState('');
-  const [caret, setCaret] = useState(0);
-  const [selRange, setSelRange] = useState(null);
-  const [ulRange, setUlRange] = useState(null);
-  const subject = name || 'Rohit Lal';
-  useEffect(() => {
-    let cancelled = false;
-    let buffer = '';
-    let pos = 0;
-    const sync = () => {
-      setText(buffer);
-      setCaret(pos);
-    };
-    const wait = ms => new Promise(res => window.setTimeout(res, ms));
-    const rand = (lo, hi) => lo + Math.random() * (hi - lo);
-    const delayFor = ch => {
-      if (ch === ',' || ch === '!') return rand(420, 620);
-      if (ch === ' ') return rand(90, 180);
-      if (ch === "'" || ch === '"') return rand(140, 240);
-      return rand(110, 230);
-    };
-    const typeStr = async (str, fixedSpeed) => {
-      for (const ch of str) {
-        if (cancelled) return;
-        buffer = buffer.slice(0, pos) + ch + buffer.slice(pos);
-        pos += 1;
-        sync();
-        await wait(fixedSpeed != null ? fixedSpeed : delayFor(ch));
-      }
-    };
-    const backspace = async n => {
-      for (let i = 0; i < n; i++) {
-        if (cancelled || pos === 0) return;
-        buffer = buffer.slice(0, pos - 1) + buffer.slice(pos);
-        pos -= 1;
-        sync();
-        await wait(rand(60, 110));
-      }
-    };
-    const moveLeft = async n => {
-      for (let i = 0; i < n; i++) {
-        if (cancelled || pos === 0) return;
-        pos -= 1;
-        sync();
-        await wait(rand(100, 160));
-      }
-    };
-    const moveRight = async n => {
-      for (let i = 0; i < n; i++) {
-        if (cancelled || pos >= buffer.length) return;
-        pos += 1;
-        sync();
-        await wait(rand(100, 160));
-      }
-    };
-    // Word-style drag-select: anchor at the current caret, head
-    // sweeps left one character at a time leaving a highlight.
-    const dragSelectLeft = async n => {
-      const anchor = pos;
-      for (let i = 0; i < n; i++) {
-        if (cancelled || pos === 0) return;
-        pos -= 1;
-        setSelRange([pos, anchor]);
-        sync();
-        await wait(rand(38, 65));
-      }
-    };
-    const applyUnderlineToSelection = range => {
-      setUlRange(range);
-    };
-    const clearSelection = () => {
-      setSelRange(null);
-    };
-    (async () => {
-      await wait(600); // brief beat before typing starts
-      await typeStr(`${subject}. `); // "Rohit Lal. " - name, period, trailing space
-
-      if (cancelled) return;
-      // Underline range covers just "Rohit Lal" inside the
-      // longer buffer "Rohit Lal. ".
-      const nameStart = 0;
-      const nameEnd = subject.length;
-      await wait(650); // admire the line for a beat
-      await moveLeft(2); // step back over the trailing space, then the period
-      await wait(380);
-      await dragSelectLeft(subject.length); // drag-select "Rohit Lal" right-to-left
-      await wait(550); // selection sits visible
-      applyUnderlineToSelection([nameStart, nameEnd]); // Cmd+U lands
-      await wait(900); // admire the underlined name
-      clearSelection(); // click-away, deselect
-      await wait(220);
-      await moveRight(buffer.length); // walk caret char-by-char all the way back to the end, past the period and trailing space
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [subject]);
-
-  // Render the text as 1-3 segments based on the active selection
-  // and underline ranges, with the caret slotted in at its position.
-  const splitPoints = (() => {
-    const set = new Set([0, text.length, caret]);
-    if (selRange) {
-      set.add(selRange[0]);
-      set.add(selRange[1]);
-    }
-    if (ulRange) {
-      set.add(ulRange[0]);
-      set.add(ulRange[1]);
-    }
-    return [...set].filter(p => p >= 0 && p <= text.length).sort((a, b) => a - b);
-  })();
-  const nodes = [];
-  for (let s = 0; s < splitPoints.length; s++) {
-    const start = splitPoints[s];
-    if (start === caret) {
-      nodes.push(/*#__PURE__*/React.createElement("span", {
-        key: `c${s}`,
-        className: "hero-cursor",
-        "aria-hidden": "true"
-      }));
-    }
-    if (s === splitPoints.length - 1) break;
-    const end = splitPoints[s + 1];
-    if (start === end) continue;
-    const inSel = selRange && start >= selRange[0] && end <= selRange[1];
-    const inUL = ulRange && start >= ulRange[0] && end <= ulRange[1];
-    const cls = [inSel ? 'hero-name-sel' : '', inUL ? 'hero-name-ul' : ''].filter(Boolean).join(' ');
-    nodes.push(/*#__PURE__*/React.createElement("span", {
-      key: `s${start}`,
-      className: cls
-    }, text.slice(start, end)));
-  }
-  return /*#__PURE__*/React.createElement(React.Fragment, null, nodes);
-};
-
 // ---- Hero ----
 const Hero = () => {
   const dp = aboutme.DP_Link || 'img/rohit.png';
@@ -683,94 +480,10 @@ const Hero = () => {
   // here as newlines, and each one starts a new paragraph.
   const bioParagraphs = String(aboutme.Bio_Short || aboutme.About || '').split(/\n+/).map(p => p.trim()).filter(Boolean);
   const emailHref = aboutme.Email || 'mailto:take2rohit@gmail.com';
-
-  // Corner decoration: scripted sequence of squares. Each "square event"
-  // is 4 line segments (top, right, bottom, left) sharing one animation
-  // delay so all four sides draw together, hold, and wipe together -
-  // guaranteed to outline a real square instead of stray lines.
-  const gridLines = React.useMemo(() => {
-    const CYCLE = 16; // master loop in seconds
-    const squares = [{
-      x: 55,
-      y: 30,
-      side: 75,
-      t: 0
-    }, {
-      x: 170,
-      y: 80,
-      side: 55,
-      t: 4
-    }, {
-      x: 45,
-      y: 155,
-      side: 70,
-      t: 8
-    }, {
-      x: 160,
-      y: 190,
-      side: 50,
-      t: 12
-    }];
-    const out = [];
-    squares.forEach((sq, idx) => {
-      const {
-        x,
-        y,
-        side,
-        t
-      } = sq;
-      // ordered so the draw flows around the perimeter: top L->R,
-      // right T->B, bottom R->L, left B->T
-      const sides = [{
-        x1: x,
-        y1: y,
-        x2: x + side,
-        y2: y
-      }, {
-        x1: x + side,
-        y1: y,
-        x2: x + side,
-        y2: y + side
-      }, {
-        x1: x + side,
-        y1: y + side,
-        x2: x,
-        y2: y + side
-      }, {
-        x1: x,
-        y1: y + side,
-        x2: x,
-        y2: y
-      }];
-      sides.forEach((s, j) => {
-        // Small per-side stagger so the square draws around itself
-        const delay = t + j * 0.25;
-        out.push(/*#__PURE__*/React.createElement("line", {
-          key: `${idx}-${j}`,
-          className: "hero-grid-line",
-          pathLength: "100",
-          x1: s.x1,
-          y1: s.y1,
-          x2: s.x2,
-          y2: s.y2,
-          style: {
-            animationDelay: `${delay}s`,
-            animationDuration: `${CYCLE}s`
-          }
-        }));
-      });
-    });
-    return out;
-  }, []);
   return /*#__PURE__*/React.createElement("section", {
     id: "hero",
     className: "hero section visible"
-  }, /*#__PURE__*/React.createElement("svg", {
-    className: "hero-grid",
-    viewBox: "0 0 260 260",
-    preserveAspectRatio: "none",
-    "aria-hidden": "true"
-  }, gridLines), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
     className: "container"
   }, /*#__PURE__*/React.createElement("div", {
     className: "hero-wrapper"
@@ -784,9 +497,7 @@ const Hero = () => {
     className: "hero-content"
   }, /*#__PURE__*/React.createElement("h1", {
     className: "hero-name"
-  }, /*#__PURE__*/React.createElement(TypedName, {
-    name: aboutme.Name
-  })), /*#__PURE__*/React.createElement("p", {
+  }, aboutme.Name || 'Rohit Lal'), /*#__PURE__*/React.createElement("p", {
     className: "hero-expertise"
   }, expertiseParts.map((p, i) => /*#__PURE__*/React.createElement(React.Fragment, {
     key: i
@@ -841,7 +552,7 @@ const Hero = () => {
 };
 
 // ---- Stats ----
-const STAT_COUNT_DURATION = 9000; // ms — shared so all counters finish together
+const STAT_COUNT_DURATION = 9000; // ms - shared so all counters finish together
 
 const StatCounter = ({
   target,
@@ -883,14 +594,13 @@ const StatMarquee = ({
   label
 }) => {
   const items = String(text).split(',').map(s => s.trim()).filter(Boolean);
-  const doubled = [...items, ...items];
   return /*#__PURE__*/React.createElement("div", {
     className: "stat-card stat-card--marquee"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-marquee"
   }, /*#__PURE__*/React.createElement("div", {
     className: "stat-marquee-track"
-  }, doubled.map((v, i) => /*#__PURE__*/React.createElement("span", {
+  }, items.map((v, i) => /*#__PURE__*/React.createElement("span", {
     key: i,
     className: "stat-marquee-item"
   }, v)))), /*#__PURE__*/React.createElement("div", {
@@ -1392,10 +1102,9 @@ const Skills = () => {
     className: "section-title"
   }, "Technical Skills"), /*#__PURE__*/React.createElement("p", {
     className: "projects-caption"
-  }, "Used them enough to know where each one tends to break!"), /*#__PURE__*/React.createElement("div", {
+  }, "Used them enough to know where each one tends to break"), /*#__PURE__*/React.createElement("div", {
     className: "skills-categories"
   }, cats.map((cat, i) => {
-    const color = cat.color || 'var(--accent)';
     return /*#__PURE__*/React.createElement("div", {
       key: i,
       className: "skill-category",
@@ -1403,27 +1112,12 @@ const Skills = () => {
         animationDelay: `${i * 0.1}s`
       }
     }, /*#__PURE__*/React.createElement("h3", {
-      className: "skill-category-title",
-      style: {
-        borderLeft: `4px solid ${color}`,
-        paddingLeft: '0.6rem'
-      }
+      className: "skill-category-title"
     }, cat.title), /*#__PURE__*/React.createElement("div", {
       className: "skill-pills"
     }, (cat.skills || []).map((skill, j) => /*#__PURE__*/React.createElement("span", {
       key: j,
-      className: "skill-pill",
-      style: {
-        borderColor: color
-      },
-      onMouseEnter: e => {
-        e.currentTarget.style.background = color;
-        e.currentTarget.style.color = 'white';
-      },
-      onMouseLeave: e => {
-        e.currentTarget.style.background = 'transparent';
-        e.currentTarget.style.color = 'var(--text-primary)';
-      }
+      className: "skill-pill"
     }, skill))));
   }))));
 };
@@ -2002,7 +1696,7 @@ const TravelMap = () => {
     className: "section-title"
   }, "Travel Chronicles"), /*#__PURE__*/React.createElement("p", {
     className: "projects-caption"
-  }, /*#__PURE__*/React.createElement("em", null, "Off the clock."), " I love exploring new cities, hanging out with friends, getting lost in nature, and meeting new people along the way - the map below traces where those adventures have landed.", ' ', " .", /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("strong", {
+  }, /*#__PURE__*/React.createElement("em", null, "Off the clock."), " I love exploring new cities, hanging out with friends, getting lost in nature, and meeting new people along the way - the map below traces where those adventures have landed.", /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("strong", {
     style: {
       color: 'var(--accent)'
     }
@@ -2161,11 +1855,6 @@ const TravelMap = () => {
       r: "16",
       fill: markerColor,
       opacity: "0.08"
-    }), c.home && /*#__PURE__*/React.createElement("circle", {
-      className: "home-pulse",
-      cx: x,
-      cy: y,
-      r: "5"
     }), /*#__PURE__*/React.createElement("g", {
       transform: `translate(${x}, ${y})`
     }, /*#__PURE__*/React.createElement("circle", {
@@ -2216,11 +1905,10 @@ const TravelMap = () => {
   }), /*#__PURE__*/React.createElement("text", {
     x: "12",
     y: "20",
-    fontSize: "11",
-    fontWeight: "700",
-    letterSpacing: "1.2",
+    fontSize: "12",
+    fontWeight: "500",
     fill: "var(--text-secondary)"
-  }, "LEGEND"), /*#__PURE__*/React.createElement("g", {
+  }, "Legend"), /*#__PURE__*/React.createElement("g", {
     transform: "translate(22, 50)"
   }, /*#__PURE__*/React.createElement("circle", {
     r: "7",
@@ -2403,7 +2091,7 @@ const App = () => {
     className: "footer"
   }, /*#__PURE__*/React.createElement("div", {
     className: "container"
-  }, /*#__PURE__*/React.createElement("p", null, "\xA9 ", new Date().getFullYear(), " ", aboutme.Name || 'Rohit Lal', ". All rights reserved.", aboutme.Github && /*#__PURE__*/React.createElement(React.Fragment, null, " \xB7 ", /*#__PURE__*/React.createElement("a", {
+  }, /*#__PURE__*/React.createElement("p", null, "\xA9 ", new Date().getFullYear(), " ", aboutme.Name || 'Rohit Lal', aboutme.Github && /*#__PURE__*/React.createElement(React.Fragment, null, " \xB7 ", /*#__PURE__*/React.createElement("a", {
     href: aboutme.Github,
     target: "_blank",
     rel: "noopener noreferrer"
