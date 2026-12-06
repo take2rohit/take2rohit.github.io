@@ -293,3 +293,12 @@ cities:
     image_credit: Wikipedia
     image_credit_url: https://en.wikipedia.org/wiki/Olympic_National_Park
     type: park
+
+  - name: Indiana Dunes
+    lat: 41.6533
+    lng: -87.0524
+    description: Lake Michigan dunes with a Chicago skyline view
+    image: https://commons.wikimedia.org/wiki/Special:FilePath/Indiana_Dunes_National_Lakeshore,_Michigan_City,_Indiana,_Estados_Unidos,_2012-10-20,_DD_03.jpg?width=500
+    image_credit: Wikipedia
+    image_credit_url: https://en.wikipedia.org/wiki/Indiana_Dunes_National_Park
+    type: park
